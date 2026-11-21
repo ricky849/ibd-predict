@@ -101,7 +101,7 @@ Transform high-frequency Apple Watch biometric records into a clean daily time-s
 ---
 
 
-### Entry: Day 4
+## Entry: Day 4
 **Date:** [9/27/26]
 **Work Time:** 2 hours 53 minutes
 
@@ -148,4 +148,39 @@ Combine daily heart rate, HRV, and step count data into one dataset (daily_featu
 * Turn raw RHR and HRV numbers into Z-scores (standard deviations from normal) to mathematically define what counts as a "spike" or "drop".
 * Write a script (`detect_anomalies.py`) that automatically scans the 1,340 days and flags potential flare-up windows instead of just relying on human eye inspection of the graph.
 * Cross-reference the top flagged anomaly dates (like Sept 3, 2021) with my sister to see if she remembers those exact periods as bad sickness/flare windows.
+
+
+## Entry: Day 5
+**[Date]:** 11/21/26
+**Work Time:** 58 minutes
+
+### 1. Objective:
+Research about z-scores and anomalies then create a script that scans the export and flags/visualizes potential flare-up windows.
+
+### 2. What I Built And Learned
+* Came back from a long break.
+* **Statistical Normalization (Z-Score):**
+  * Learned and applied the Z-score formula from Curtis et al. (2016) *Aorta*:
+    $$Z = \frac{x - \mu}{\sigma}$$
+  * Replaced one-size-fits-all medical cutoffs with personalized baselines calculated across 864 complete sensor days:
+    * Resting HR Baseline: 73.29 BPM ($\pm 3.63$)
+    * HRV Baseline: 34.71 ms ($\pm 6.15$)
+    * Daily Steps Baseline: 7,177 steps ($\pm 5,162$)
+* **Anomaly Detection Engine (`detect_anomalies.py`):**
+  * Calculated daily Z-scores for 7-day rolling RHR, 7-day rolling HRV, and daily steps.
+  * Programmed a multi-modal rule gate to catch systemic inflammation:
+    * Elevated resting heart rate: $Z_{\text{rhr}} \ge +1.5$
+    * Autonomic stress / suppressed parasympathetic tone: $Z_{\text{hrv}} \le -1.5$
+    * Activity control gate: $Z_{\text{steps}} \le +0.5$ (prevents false alarms caused by workouts)
+  * Flagged 4 anomaly days and exported them to `data/flagged_anomalies.csv`.
+  * Results clustered into two clear episodes:
+    * September 9–10, 2021: Severe spike ($Z_{\text{rhr}} = +3.26$, acute HRV collapsed to 8.39 ms, normal steps).
+    * November 21–22, 2021: Bed-rest sick signature ($Z_{\text{rhr}} = +2.16$, only 2,371 steps).
+* **Multi-Panel Anomaly Plot (`plot_anomalies.py`):**
+  * Created a 3-panel figure (code created by Claude) saved to `assets/detected_anomalies_plot.png`.
+  * Overlaid red marker dots on flagged flare windows. Confirmed that high-activity periods in mid-2022 (25,000–30,000 steps) did not trigger false alarms.
+
+### 3. Next Steps
+* Learn and practice how to use streamlit.
+* Build the interactive Streamlit web app (`app.py`) for live monitoring and new data uploads.
 
