@@ -150,8 +150,10 @@ Combine daily heart rate, HRV, and step count data into one dataset (daily_featu
 * Cross-reference the top flagged anomaly dates (like Sept 3, 2021) with my sister to see if she remembers those exact periods as bad sickness/flare windows.
 
 
+---
+
 ## Entry: Day 5
-**[Date]:** 11/21/26
+**[Date]:** 11/20/26
 **Work Time:** 58 minutes
 
 ### 1. Objective:
@@ -183,4 +185,32 @@ Research about z-scores and anomalies then create a script that scans the export
 ### 3. Next Steps
 * Learn and practice how to use streamlit.
 * Build the interactive Streamlit web app (`app.py`) for live monitoring and new data uploads.
+
+---
+
+
+
+## Entry: Day 6
+**[Date]:** 12/20/26
+**Work Time**: 45 minutes
+
+
+### 1. Objective
+Build a local Streamlit dashboard to explore the Apple Watch data and see how changing the Z-score cutoffs affects which days are flagged.
+
+
+### 2. What I Built And Learned
+* Built `app.py` to load the daily data and display averages for resting heart rate, heart rate variability (HRV), and steps.
+* Added two sliders: one for the heart rate and HRV cutoff, and one for the step cutoff. Moving either slider updates the count and table of flagged days without changing the original data.
+* Added interactive charts for all three metrics. User can now hover over a point to see its date and value or zoom in on a specific period. Red dots mark days that met the rule, not confirmed IBD flares.
+
+
+### 3. Next Steps
+* Check for missing dates and make sure the charts show those periods as gaps.
+* Update the README and start outlining the paper for the *Journal of Emerging Investigators* (JEI).
+
+
+
+
+
 
