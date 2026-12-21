@@ -2,15 +2,32 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
-# 1. Page Configuration
+
 st.set_page_config(page_title="IBD Predict", page_icon="🩺", layout="wide")
+
+st.markdown("""
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+    /* Apply font to app container and text without breaking icon fonts */
+    html, body, [data-testid="stAppViewContainer"], .stMarkdown, p, h1, h2, h3, [data-testid="stMetric"] {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Fix header spacing */
+    h1 {
+        padding-top: 1rem;
+        padding-bottom: 0.5rem;
+    }
+    </style>
+""", unsafe_allow_html=True)
 
 st.title("IBD Predict: Smartwatch Early-Warning System")
 st.markdown(
-    "Passive inflammatory flare detection using Apple Watch physiological biometrics and personalized $Z$-score normalization."
+    "Catching inflammatory flares using Apple Watch data (Resting Heart Rate, Heart Rate Variability, and Daily Step Count) and $Z$-score normalization."
 )
 
-# 2. Load Processed Data
+
 @st.cache_data
 def load_data():
     df = pd.read_csv("data/daily_features.csv")
@@ -19,12 +36,12 @@ def load_data():
 
 df = load_data()
 
-# 3. Compute Baselines
+
 rhr_mean, rhr_std = df["rhr_7day_avg"].mean(), df["rhr_7day_avg"].std()
 hrv_mean, hrv_std = df["hrv_7day_avg"].mean(), df["hrv_7day_avg"].std()
 steps_mean, steps_std = df["total_steps"].mean(), df["total_steps"].std()
 
-# 4. Sidebar Controls (Sensitivity Sliders)
+
 st.sidebar.header("Detection Parameters")
 st.sidebar.markdown("Adjust statistical thresholds based on **Curtis et al. (2016)** $Z$-score normalization.")
 
@@ -46,8 +63,8 @@ step_thresh = st.sidebar.slider(
     help="Filters out days where step count exceeds this Z-score to rule out exercise-induced heart rate spikes."
 )
 
-# 5. Display Personal Baseline Metrics
-st.subheader("Patient Baseline Physiology (Personalized Norms)")
+
+st.subheader("Patient Baseline Health Metrics")
 col1, col2, col3, col4 = st.columns(4)
 
 col1.metric("Monitoring Period", f"{len(df)} Days", "Apple Watch Data")
@@ -57,13 +74,13 @@ col4.metric("Daily Activity (μ)", f"{steps_mean:,.0f} steps", f"± {steps_std:,
 
 st.divider()
 
-# 6. Dynamic Anomaly Detection Engine
+
 df_calc = df.copy()
 df_calc["z_rhr"] = (df_calc["rhr_7day_avg"] - rhr_mean) / rhr_std
 df_calc["z_hrv"] = (df_calc["hrv_7day_avg"] - hrv_mean) / hrv_std
 df_calc["z_steps"] = (df_calc["total_steps"] - steps_mean) / steps_std
 
-# Apply Multi-Modal Rule
+
 is_flare = (
     (df_calc["z_rhr"] >= z_thresh) &
     (df_calc["z_hrv"] <= -z_thresh) &
@@ -72,8 +89,8 @@ is_flare = (
 
 anomalies = df_calc[is_flare].copy()
 
-# 7. Clinical Alert Status Card
-st.subheader("Clinical Flare Alert Engine")
+
+st.subheader("Flare Detector")
 
 alert_col1, alert_col2 = st.columns([1, 2])
 
@@ -87,19 +104,18 @@ with alert_col1:
 
 with alert_col2:
     st.info(
-        "**Clinical Interpretation:** Anomaly detection relies on joint autonomic nervous system stress: "
-        "elevated resting heart rate (systemic inflammatory response) paired with suppressed HRV (parasympathetic withdrawal), "
-        "step-gated to rule out exercise-induced tachycardia (Feuerstein & Cheifetz, 2014; Curtis et al., 2016)."
-    )
+    "**How this works:** We flag days where resting heart rate spiked and HRV crashed at the same time. "
+    "The step-gate makes sure she wasn't just working out, so we only catch real internal inflammation (tachycardia)."
+)
 
-# 8. Detected Flare Windows Table
+
 if len(anomalies) > 0:
-    with st.expander(f"View All {len(anomalies)} Flagged Anomaly Dates & Biomarkers", expanded=True):
+    with st.expander(f"View Flagged Flare Dates ({len(anomalies)} days)", expanded=True):
         display_cols = ["date", "avg_rhr", "avg_hrv", "total_steps", "rhr_7day_avg", "hrv_7day_avg", "z_rhr", "z_hrv", "z_steps"]
         formatted_table = anomalies[display_cols].copy()
         formatted_table["date"] = formatted_table["date"].dt.strftime("%Y-%m-%d")
         
-        # Round decimals for clean viewing
+        
         formatted_table["avg_rhr"] = formatted_table["avg_rhr"].round(1)
         formatted_table["avg_hrv"] = formatted_table["avg_hrv"].round(1)
         formatted_table["rhr_7day_avg"] = formatted_table["rhr_7day_avg"].round(1)
@@ -108,13 +124,26 @@ if len(anomalies) > 0:
         formatted_table["z_hrv"] = formatted_table["z_hrv"].round(2)
         formatted_table["z_steps"] = formatted_table["z_steps"].round(2)
 
+        
+        formatted_table = formatted_table.rename(columns={
+            "date": "Date",
+            "avg_rhr": "Daily RHR (BPM)",
+            "avg_hrv": "Daily HRV (ms)",
+            "total_steps": "Daily Steps",
+            "rhr_7day_avg": "7-Day RHR (BPM)",
+            "hrv_7day_avg": "7-Day HRV (ms)",
+            "z_rhr": "Z-Score (RHR)",
+            "z_hrv": "Z-Score (HRV)",
+            "z_steps": "Z-Score (Steps)"
+        })
+
         st.dataframe(formatted_table, use_container_width=True)
 
 
 import plotly.graph_objects as go
 
 st.divider()
-st.subheader("📈 Interactive Physiological Time-Series")
+st.subheader("Health Trends Over Time")
 
 # PLOT 1: RESTING HEART RATE
 fig_rhr = go.Figure()
@@ -126,11 +155,11 @@ fig_rhr.add_trace(go.Scatter(
     line=dict(color='#1f77b4', width=2)
 ))
 
-# 2. The gray baseline line
+
 fig_rhr.add_hline(y=rhr_mean, line_dash="dash", line_color="gray", 
                   annotation_text=f"Baseline ({rhr_mean:.1f} BPM)")
 
-# 3. The red warning dots (only draws them if anomalies exist)
+
 if len(anomalies) > 0:
     fig_rhr.add_trace(go.Scatter(
         x=anomalies["date"], y=anomalies["rhr_7day_avg"],
@@ -139,7 +168,7 @@ if len(anomalies) > 0:
     ))
 
 fig_rhr.update_layout(
-    title="Resting Heart Rate (BPM) - 4 Year Timeline",
+    title="Resting Heart Rate (BPM)",
     xaxis_title="Date",
     yaxis_title="BPM",
     height=400,
@@ -172,7 +201,7 @@ if len(anomalies) > 0:
     ))
 
 fig_hrv.update_layout(
-    title="Heart Rate Variability (ms) - Autonomic Stress Timeline",
+    title="Heart Rate Variability (ms)",
     xaxis_title="Date",
     yaxis_title="ms",
     height=400,
@@ -210,7 +239,7 @@ if len(anomalies) > 0:
     ))
 
 fig_steps.update_layout(
-    title="Daily Step Count - Activity Control (Exercise Filter)",
+    title="Daily Step Count - Exercise Filter",
     xaxis_title="Date",
     yaxis_title="Steps / Day",
     height=350,
@@ -223,7 +252,7 @@ st.plotly_chart(fig_steps, use_container_width=True)
 # FOOTER: CLINICAL RESEARCH CITATIONS
 st.divider()
 st.markdown("""
-**Clinical Research Foundation:**
+**Research Foundation:**
 1. *Mayo Clinic Proceedings* (Feuerstein & Cheifetz, 2014) — Tachycardia as a clinical indicator of severe systemic colitis.
 2. *JAMA Review* (Gros & Kaplan, 2023) — High hospitalization rates (20%) and need for continuous non-invasive flare monitoring.
 3. *Aorta* (Curtis et al., 2016) — Z-score normalization for individualized patient baselines.

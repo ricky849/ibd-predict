@@ -1,0 +1,6 @@
+[theme]
+base = "dark"
+primaryColor = "#00d2ff"           # Bright medical cyan accent (buttons, sliders)
+backgroundColor = "#0b132b"        # Deep navy background
+secondaryBackgroundColor = "#1c2541" # Lighter slate navy for sidebar and cards
+textColor = "#ffffff"              # Crisp white text

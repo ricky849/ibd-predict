@@ -1,29 +1,52 @@
-# IBD-Predict: Wearable-Based Flare Prediction for Inflammatory Bowel Disease
+# IBD Predict
 
-An open-source biomedical data pipeline and machine learning project designed to detect early autonomic warning signs of Inflammatory Bowel Disease (Crohn's & Ulcerative Colitis) flare-ups using continuous Apple Watch telemetry.
+An early-warning tool that uses Apple Watch data (resting heart rate, HRV, and steps) to catch Inflammatory Bowel Disease (Crohn's and Ulcerative Colitis) flare-ups before symptoms get severe.
+
+![Dashboard Preview](assets/dashboard_preview.png)
 
 ---
 
-## Clinical Motivation & Background
+## Why I Built This
+I started this project for my sister, who has Ulcerative Colitis. With IBD, flare-ups often feel like they hit out of nowhere, and tests like colonoscopies or stool samples only happen every few months or years. 
 
-Inflammatory Bowel Disease (IBD) is a chronic, relapsing autoimmune condition affecting over 400 per 100,000 individuals in North America ([Gros & Kaplan, *JAMA* 2023](https://doi.org/10.1001/jama.2023.15395)). One of these individuals is my sister, who for the past couple of years has been fighting against ulcerative colitis and Crohn's disease.
+Medical research shows that active gut inflammation causes resting heart rate to rise (Feuerstein & Cheifetz, 2014). Since an Apple Watch tracks resting heart rate, HRV, and steps every day, I wanted to see if wearable data could spot the early signs of a flare-up passively.
 
-* **Problems of Current IBD Management:**
-    * Advanced biologic therapies only achieve a 30%–60% response rate, leading to unpredictable breakthrough flare-ups and a **20% 5-year hospitalization rate**.
-    * Standard disease surveillance relies on invasive colonoscopies or inconvenient fecal calprotectin lab tests performed only every few months or years.
-* **The Goal:** Monitor daily health passively with everyday wearables to catch early gut irritation weeks before it turns into a severe emergency.
+---
 
-## Biomedical Mechanism: How Smartwatches Detect Gut Inflammation
+## How It Works
 
-![Biomedical Mechanism Diagram](assets/biomarker_diagram.png)
+![Biomarker Architecture](assets/biomarker_diagram.png)
 
-*Clinical guidelines explicitly define severe Ulcerative Colitis by tachycardia (resting heart rate >90 BPM) alongside systemic toxicity ([Feuerstein & Cheifetz, *Mayo Clinic Proceedings* 2014](https://doi.org/10.1016/j.mayocp.2014.07.002)).*
+Instead of using a generic medical cutoff likw "alert if heart rate > 90 BPM", this project uses **Z-scores** ($Z = \frac{x - \mu}{\sigma}$) to measure changes against a person's own normal baseline:
 
-## Results: Anomaly Detection
-Using a multi-modal Z-score model ($Z_{rhr} \ge 1.5, Z_{hrv} \le -1.5, Z_{steps} \le 0.5$), the system analyzed 864 days of continuous health data. 
+1. **Calculates Personal Baselines:** Finds the patient's normal resting heart rate, HRV, and daily steps using 7-day rolling averages.
+2. **Checks for Anomaly Clusters:** Flags a day if:
+   - Resting heart rate is unusually high ($Z \ge +1.5$)
+   - HRV is unusually low ($Z \le -1.5$, showing stress on the nervous system)
+   - Steps are normal or low ($Z \le +0.5$, making sure the heart rate spike wasn't just from a hard workout)
+3. **Interactive Dashboard:** A local Streamlit web app (`app.py`) where you can adjust the sensitivity slider and see the flagged dates over time.
 
-- **Detection:** The algorithm identified 4 high-confidence flare warning days.
-- **Validation:** These flags clustered into two distinct clinical events in late 2021.
-- **Specificity:** The "Step-Gate" successfully filtered out high-activity days (e.g., mid-2022), preventing false positives from exercise-induced tachycardia.
+---
+
+## Results on 864 Days of Watch Data
 
 ![Anomaly Detection Plot](assets/detected_anomalies_plot.png)
+
+- **Baselines:** Normal resting HR was 73.3 BPM, normal HRV was 34.7 ms, and average steps were ~7,100 steps/day.
+- **Detections:** The algorithm flagged **4 days** out of nearly 3 years, tightly clustered into two real episodes in late 2021 (September and November).
+- **Workout Filter:** On days with heavy exercise in mid-2022 (where steps reached 25,000–32,000 in a day), the step-gate successfully prevented false alarms.
+
+---
+
+## How to Run It
+
+```bash
+# Clone the repo
+git clone https://github.com/ricky849/ibd-predict.git
+cd ibd-predict
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run the dashboard
+streamlit run app.py
